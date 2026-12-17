@@ -1,22 +1,28 @@
 import type { Metadata, Viewport } from "next";
+import RegisterSW from "./register-sw";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "PASS ก.พ. | เตรียมสอบอย่างมั่นใจ",
   description: "แพลตฟอร์มฝึกทำข้อสอบเพื่อเตรียมสอบภาค ก. ก.พ.",
-  applicationName: "PASS ก.พ."
+  applicationName: "PASS ก.พ.",
+  manifest: "./manifest.webmanifest",
+  icons: { icon: "./icon.svg" }
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#fff1f5"
+  themeColor: "#f43f75"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="th">
-      <body>{children}</body>
+      <body>
+        {children}
+        <RegisterSW />
+      </body>
     </html>
   );
 }
