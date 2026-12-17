@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { analysisExtra } from "../data/analysis-extra";
+import { englishExtra } from "../data/english-extra";
+import { governmentExtra } from "../data/government-extra";
 import {
   ArrowRight, Award, BookOpen, Brain, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Clock3, GraduationCap, History, Languages,
@@ -36,7 +39,8 @@ type Attempt = {
 };
 
 const STORAGE_KEY = "pass-kph-progress-v3";
-const EXAM_SECONDS = 3 * 60 * 60;
+const ALL_SUBJECT_SECONDS = 3 * 60 * 60;
+const SINGLE_SUBJECT_SECONDS = 60 * 60;
 
 const subjects: Subject[] = [
   {
@@ -140,6 +144,9 @@ const questions: Question[] = [
   { id: "gov-13", subject: "government", topic: "เจตคติและจริยธรรมสำหรับข้าราชการ", prompt: "ข้อใดแสดงถึงความซื่อสัตย์สุจริตในการปฏิบัติราชการ", choices: ["รายงานผลตามข้อเท็จจริงแม้ผลจะไม่เป็นไปตามเป้าหมาย", "ปรับตัวเลขเพื่อให้หน่วยงานดูมีผลงาน", "ละเว้นข้อมูลที่ไม่เป็นประโยชน์ต่อผู้รายงาน", "ใช้ข้อมูลภายในเพื่อประโยชน์ส่วนตัว"], answer: 0, explanation: "ความซื่อสัตย์สุจริตต้องรายงานข้อเท็จจริง ไม่บิดเบือนข้อมูลและไม่แสวงหาประโยชน์โดยมิชอบ" },
   { id: "gov-14", subject: "government", topic: "เจตคติและจริยธรรมสำหรับข้าราชการ", prompt: "เมื่อพบว่าญาติของตนเป็นผู้ยื่นข้อเสนอในกระบวนการที่ตนมีหน้าที่พิจารณา ควรทำอย่างไร", choices: ["พิจารณาให้ญาติเป็นพิเศษ", "เปิดเผยความสัมพันธ์และดำเนินการตามมาตรการป้องกันผลประโยชน์ทับซ้อน", "ไม่แจ้งใครและพิจารณาต่อ", "ขอให้ญาติถอนเรื่องโดยไม่บันทึก"], answer: 1, explanation: "การเปิดเผยส่วนได้เสียและปฏิบัติตามมาตรการช่วยรักษาความเป็นกลางและความน่าเชื่อถือของหน่วยงาน" },
   { id: "gov-15", subject: "government", topic: "หลักธรรมาภิบาล", prompt: "ข้อใดสะท้อนหลักความรับผิดชอบและตรวจสอบได้มากที่สุด", choices: ["ไม่เปิดเผยผลการดำเนินงาน", "กำหนดผู้รับผิดชอบ บันทึกเหตุผล และรายงานผลตามตัวชี้วัดที่ตรวจสอบได้", "เปลี่ยนเกณฑ์ประเมินโดยไม่แจ้ง", "ให้ผู้ปฏิบัติงานประเมินตนเองโดยไม่มีหลักฐาน"], answer: 1, explanation: "การกำหนดผู้รับผิดชอบและเก็บหลักฐานการดำเนินงานช่วยให้ตรวจสอบและรับผิดชอบต่อผลลัพธ์ได้" }
+  ...analysisExtra,
+  ...englishExtra,
+  ...governmentExtra
 ];
 
 
@@ -162,7 +169,7 @@ export default function Home() {
   const [candidateLevel, setCandidateLevel] = useState<"bachelor" | "master">("bachelor");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [secondsLeft, setSecondsLeft] = useState(EXAM_SECONDS);
+  const [secondsLeft, setSecondsLeft] = useState(SINGLE_SUBJECT_SECONDS);
   const [isPaused, setIsPaused] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -220,6 +227,7 @@ export default function Home() {
   const averagePercent = overallTotal ? Math.round((overallCorrect / overallTotal) * 100) : 0;
   const totalPracticeMinutes = Math.round(attempts.reduce((sum, item) => sum + item.secondsUsed, 0) / 60);
   const activeSubject = subjects.find((subject) => subject.id === sessionSubject);
+  const sessionDurationSeconds = sessionSubject === "all" ? ALL_SUBJECT_SECONDS : SINGLE_SUBJECT_SECONDS;
   const progress = sessionQuestions.length ? Math.round(((currentIndex + 1) / sessionQuestions.length) * 100) : 0;
 
   const finishQuiz = useCallback((remainingSeconds: number) => {
@@ -230,13 +238,13 @@ export default function Home() {
       completedAt: new Date().toISOString(),
       correct,
       total: sessionQuestions.length,
-      secondsUsed: EXAM_SECONDS - Math.max(0, remainingSeconds)
+      secondsUsed: sessionDurationSeconds - Math.max(0, remainingSeconds)
     };
     setAttempts((previous) => [record, ...previous].slice(0, 30));
     setSubmitted(true);
     setIsPaused(false);
     setConfirmSubmit(false);
-  }, [answers, sessionQuestions, sessionSubject]);
+  }, [answers, sessionDurationSeconds, sessionQuestions, sessionSubject]);
 
   useEffect(() => {
     if (!showQuiz || submitted || isPaused) return;
@@ -256,7 +264,7 @@ export default function Home() {
     setSessionSubject(subjectId);
     setCurrentIndex(0);
     setAnswers({});
-    setSecondsLeft(EXAM_SECONDS);
+    setSecondsLeft(subjectId === "all" ? ALL_SUBJECT_SECONDS : SINGLE_SUBJECT_SECONDS);
     setIsPaused(false);
     setSubmitted(false);
     setConfirmExit(false);
@@ -352,12 +360,12 @@ export default function Home() {
               <div className="absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-violet-500/20 blur-3xl"/>
               <div className="relative">
                 <div className="flex items-center gap-2 text-sm font-bold text-rose-200"><Trophy size={17}/> YOUR PRACTICE RESULT</div>
-                <h1 className="mt-4 text-3xl font-black sm:text-4xl">{hasOfficialSectionScores ? (simulatedPass ? "ผ่านเกณฑ์จำลองทุกวิชา!" : "ยังไม่ผ่านเกณฑ์ครบทุกวิชา") : (percent >= 80 ? "ยอดเยี่ยมมาก!" : percent >= 60 ? "ทำได้ดีเลย!" : "ทุกข้อคือโอกาสพัฒนา")}</h1>
+                <h1 className="mt-4 text-3xl font-black sm:text-4xl">{hasOfficialSectionScores ? (sessionSubject === "all" ? (simulatedPass ? "ผ่านเกณฑ์จำลองทุกวิชา!" : "ยังไม่ผ่านเกณฑ์ครบทุกวิชา") : (simulatedPass ? "วิชานี้ผ่านเกณฑ์จำลอง!" : "วิชานี้ยังไม่ผ่านเกณฑ์จำลอง")) : (percent >= 80 ? "ยอดเยี่ยมมาก!" : percent >= 60 ? "ทำได้ดีเลย!" : "ทุกข้อคือโอกาสพัฒนา")}</h1>
                 <p className="mt-2 max-w-xl text-sm leading-7 text-slate-300">คำนวณคะแนนแยกตามสัดส่วน 100/50/50 ของภาค ก. เกณฑ์นี้เป็นการจำลองจากเกณฑ์ทางการ ไม่ใช่การรับรองผลสอบจริง</p>
                 <div className="mt-7 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
                   <div className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4"><p className="text-2xl font-black sm:text-3xl">{correctCount}/{sessionQuestions.length}</p><p className="mt-1 text-[11px] text-slate-300 sm:text-xs">ตอบถูก</p></div>
                   <div className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4"><p className="text-2xl font-black text-emerald-300 sm:text-3xl">{percent}%</p><p className="mt-1 text-[11px] text-slate-300 sm:text-xs">คะแนน</p></div>
-                  <div className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4"><p className="text-2xl font-black sm:text-3xl">{formatTime(EXAM_SECONDS - secondsLeft)}</p><p className="mt-1 text-[11px] text-slate-300 sm:text-xs">เวลาที่ใช้</p></div>
+                  <div className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4"><p className="text-2xl font-black sm:text-3xl">{formatTime(sessionDurationSeconds - secondsLeft)}</p><p className="mt-1 text-[11px] text-slate-300 sm:text-xs">เวลาที่ใช้</p></div>
                 </div>
                 {hasOfficialSectionScores && <div className="mt-6 grid gap-2 sm:grid-cols-3">
                   {resultSections.map((section) => <div key={section.id} className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4">
@@ -578,7 +586,7 @@ export default function Home() {
       <section className="border-y border-slate-100 bg-white">
         <div className="mx-auto grid max-w-7xl grid-cols-3 divide-x divide-slate-100 px-4 py-5 sm:px-6 lg:px-8">
           <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">3 วิชา</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">วิชาตามหลักสูตรภาค ก.</p></div>
-          <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">60 ข้อ</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">ในคลังฝึก PASS</p></div>
+          <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">300 ข้อ</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">ในคลังฝึก PASS</p></div>
           <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">3 ชั่วโมง</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">เวลาฝึกจำลอง (PASS กำหนด)</p></div>
         </div>
       </section>
@@ -605,7 +613,7 @@ export default function Home() {
             })}
           </div>
           <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-3xl bg-slate-950 p-6 text-white sm:flex-row sm:items-center sm:p-7">
-            <div><span className="inline-flex items-center gap-2 text-xs font-bold text-rose-200"><Sparkles size={14}/> READY FOR A CHALLENGE?</span><p className="mt-2 text-lg font-black">ลองชุดฝึกจำลองภาค ก. ครบทุกวิชา</p><p className="mt-1 text-xs leading-6 text-slate-300">ฝึก 60 ข้อใน 3 ชั่วโมง พร้อมเฉลยและประเมินเกณฑ์รายวิชา พร้อมดูเฉลยทุกข้อหลังส่งคำตอบ</p></div>
+            <div><span className="inline-flex items-center gap-2 text-xs font-bold text-rose-200"><Sparkles size={14}/> READY FOR A CHALLENGE?</span><p className="mt-2 text-lg font-black">ลองชุดฝึกจำลองภาค ก. ครบทุกวิชา</p><p className="mt-1 text-xs leading-6 text-slate-300">ฝึก 300 ข้อใน 3 ชั่วโมง พร้อมเฉลยและประเมินเกณฑ์รายวิชา พร้อมดูเฉลยทุกข้อหลังส่งคำตอบ</p></div>
             <button onClick={() => startQuiz("all")} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-rose-500 px-6 py-3.5 text-sm font-black text-white transition hover:bg-rose-400">เริ่มชุดฝึกรวม <ArrowRight size={16}/></button>
           </div>
         </div>
