@@ -3,8 +3,8 @@ import RegisterSW from "./register-sw";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PASS ก.พ. | เตรียมสอบอย่างมั่นใจ",
-  description: "แพลตฟอร์มฝึกทำข้อสอบเพื่อเตรียมสอบภาค ก. ก.พ.",
+  title: "PASS ก.พ. — เตรียมสอบให้มั่นใจทุกวัน",
+  description: "ฝึกข้อสอบภาค ก. ก.พ. พร้อมจับเวลา เฉลยเข้าใจง่าย และติดตามพัฒนาการ",
   applicationName: "PASS ก.พ.",
   manifest: "./manifest.webmanifest",
   icons: { icon: "./icon.svg" }
