@@ -90,14 +90,17 @@ export default function Home() {
   const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) setAttempts(JSON.parse(saved) as Attempt[]);
-    } catch {
-      setAttempts([]);
-    } finally {
-      setStorageReady(true);
-    }
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved) setAttempts(JSON.parse(saved) as Attempt[]);
+      } catch {
+        // Start with an empty history if local storage is unavailable or invalid.
+      } finally {
+        setStorageReady(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -120,10 +123,9 @@ export default function Home() {
   const overallTotal = attempts.reduce((sum, item) => sum + item.total, 0);
   const overallCorrect = attempts.reduce((sum, item) => sum + item.correct, 0);
   const averagePercent = overallTotal ? Math.round((overallCorrect / overallTotal) * 100) : 0;
-  const latestAttempt = attempts[0];
   const activeSubject = subjects.find((subject) => subject.id === sessionSubject);
 
-  const finishQuiz = useCallback(() => {
+  const finishQuiz = useCallback((remainingSeconds: number) => {
     const correct = sessionQuestions.filter((q) => answers[q.id] === q.answer).length;
     const record: Attempt = {
       id: Date.now().toString(),
@@ -131,24 +133,26 @@ export default function Home() {
       completedAt: new Date().toISOString(),
       correct,
       total: sessionQuestions.length,
-      secondsUsed: EXAM_SECONDS - secondsLeft
+      secondsUsed: EXAM_SECONDS - Math.max(0, remainingSeconds)
     };
     setAttempts((previous) => [record, ...previous].slice(0, 30));
     setSubmitted(true);
     setIsPaused(false);
-  }, [answers, secondsLeft, sessionQuestions, sessionSubject]);
+  }, [answers, sessionQuestions, sessionSubject]);
 
   useEffect(() => {
     if (!showQuiz || submitted || isPaused) return;
     const timer = window.setInterval(() => {
-      setSecondsLeft((value) => Math.max(0, value - 1));
+      setSecondsLeft((remaining) => {
+        if (remaining <= 1) {
+          window.setTimeout(() => finishQuiz(0), 0);
+          return 0;
+        }
+        return remaining - 1;
+      });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [showQuiz, submitted, isPaused]);
-
-  useEffect(() => {
-    if (showQuiz && !submitted && secondsLeft === 0) finishQuiz();
-  }, [finishQuiz, secondsLeft, showQuiz, submitted]);
+  }, [finishQuiz, showQuiz, submitted, isPaused]);
 
   function startQuiz(subjectId: SubjectId | "all") {
     setSessionSubject(subjectId);
@@ -259,7 +263,7 @@ export default function Home() {
             <div className="mt-7 flex items-center justify-between gap-3 border-t border-slate-100 pt-5">
               <button onClick={() => setCurrentIndex((value) => Math.max(0, value - 1))} disabled={currentIndex === 0} className="inline-flex items-center gap-1 rounded-full px-4 py-3 text-sm font-bold text-slate-500 hover:bg-slate-50 disabled:opacity-30"><ChevronLeft size={17}/> ก่อนหน้า</button>
               {isLast
-                ? <button onClick={finishQuiz} disabled={answeredCount === 0} className="inline-flex items-center gap-2 rounded-full bg-rose-500 px-6 py-3 text-sm font-black text-white shadow-lg shadow-rose-100 hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-40">ส่งคำตอบ <Check size={17}/></button>
+                ? <button onClick={() => finishQuiz(secondsLeft)} disabled={answeredCount === 0} className="inline-flex items-center gap-2 rounded-full bg-rose-500 px-6 py-3 text-sm font-black text-white shadow-lg shadow-rose-100 hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-40">ส่งคำตอบ <Check size={17}/></button>
                 : <button onClick={() => setCurrentIndex((value) => Math.min(sessionQuestions.length - 1, value + 1))} className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-6 py-3 text-sm font-black text-white hover:bg-rose-500">ข้อต่อไป <ChevronRight size={17}/></button>}
             </div>
             <div className="mt-5 flex flex-wrap justify-center gap-2">{sessionQuestions.map((question, index) => <button key={question.id} onClick={() => setCurrentIndex(index)} aria-label={"ไปข้อ " + (index + 1)} className={"h-2.5 rounded-full transition-all " + (index === currentIndex ? "w-8 bg-rose-500" : answers[question.id] !== undefined ? "w-2.5 bg-rose-200" : "w-2.5 bg-slate-200")}/>)}</div>
