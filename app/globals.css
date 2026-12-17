@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: #fffdfb;
+  color: #172033;
+  font-family: Arial, "Noto Sans Thai", sans-serif;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { background: #ffe0eb; color: #8e234d; }
