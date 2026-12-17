@@ -2,11 +2,12 @@ name: ChatGPT Code Review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, reopened, synchronize]
 
 permissions:
   contents: read
   pull-requests: write
+  issues: write
 
 jobs:
   review:
@@ -14,5 +15,11 @@ jobs:
     steps:
       - name: ChatGPT CodeReviewer
         uses: anc95/ChatGPT-CodeReview@v1.0.24
-        # Configure the action's required inputs/secrets according to its
-        # upstream documentation before enabling automated reviews.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_API_ENDPOINT: https://api.openai.com/v1
+          MODEL: gpt-4o-mini
+          LANGUAGE: Thai
+          PROMPT: "Review this pull request for bugs, security risks, and maintainability. Reply in Thai with concise, actionable suggestions."
+          IGNORE_PATTERNS: /node_modules/**/*,*.md
