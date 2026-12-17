@@ -7,7 +7,7 @@ import {
   Menu, Moon, Pause, Play, RotateCcw, ShieldCheck, Sparkles, Sun, Target, Timer, Trophy, X
 } from "lucide-react";
 
-type SubjectId = "thai" | "math" | "english" | "law";
+type SubjectId = "analysis" | "english" | "government";
 type Subject = {
   id: SubjectId;
   name: string;
@@ -35,42 +35,119 @@ type Attempt = {
   secondsUsed: number;
 };
 
-const STORAGE_KEY = "pass-kph-progress-v2";
-const EXAM_SECONDS = 10 * 60;
+const STORAGE_KEY = "pass-kph-progress-v3";
+const EXAM_SECONDS = 3 * 60 * 60;
 
 const subjects: Subject[] = [
-  { id: "thai", name: "การคิดวิเคราะห์", shortName: "ภาษาไทยและเหตุผล", description: "อ่านจับใจความ สรุปเหตุผล และการใช้ภาษา", color: "text-violet-700", soft: "bg-violet-50", icon: Brain },
-  { id: "math", name: "การคิดคำนวณ", shortName: "คณิตศาสตร์", description: "ตัวเลข ร้อยละ อัตราส่วน และโจทย์คำนวณ", color: "text-sky-700", soft: "bg-sky-50", icon: Calculator },
-  { id: "english", name: "ภาษาอังกฤษ", shortName: "English", description: "คำศัพท์ ไวยากรณ์ และการอ่านภาษาอังกฤษ", color: "text-amber-700", soft: "bg-amber-50", icon: Languages },
-  { id: "law", name: "ความรู้ข้าราชการที่ดี", shortName: "กฎหมายและจริยธรรม", description: "หลักการบริหารราชการและจริยธรรมภาครัฐ", color: "text-emerald-700", soft: "bg-emerald-50", icon: ShieldCheck }
+  {
+    id: "analysis",
+    name: "ความสามารถในการคิดวิเคราะห์",
+    shortName: "คิดวิเคราะห์",
+    description: "คิดวิเคราะห์เชิงภาษา เชิงนามธรรม และเชิงปริมาณ",
+    color: "text-violet-700",
+    soft: "bg-violet-50",
+    icon: Brain
+  },
+  {
+    id: "english",
+    name: "ภาษาอังกฤษ",
+    shortName: "ภาษาอังกฤษ",
+    description: "คำศัพท์ สำนวน โครงสร้างประโยค และการอ่าน",
+    color: "text-amber-700",
+    soft: "bg-amber-50",
+    icon: Languages
+  },
+  {
+    id: "government",
+    name: "ความรู้และลักษณะการเป็นข้าราชการที่ดี",
+    shortName: "ข้าราชการที่ดี",
+    description: "ระเบียบบริหารราชการ ธรรมาภิบาล วิธีปฏิบัติราชการทางปกครอง หน้าที่ และจริยธรรม",
+    color: "text-emerald-700",
+    soft: "bg-emerald-50",
+    icon: ShieldCheck
+  }
 ];
 
+// คลังโจทย์ที่ PASS จัดทำขึ้นใหม่ตามกรอบเนื้อหาที่สำนักงาน ก.พ. เผยแพร่
+// จำนวนข้อในคลังนี้เป็นชุดฝึกของ PASS ไม่ใช่การยืนยันจำนวนข้อสอบจริงของสำนักงาน ก.พ.
 const questions: Question[] = [
-  { id: "th-01", subject: "thai", topic: "คำศัพท์", prompt: "คำว่า “วิริยะ” มีความหมายตรงกับข้อใดมากที่สุด", choices: ["ความเมตตา", "ความเพียรพยายาม", "ความรอบคอบ", "ความซื่อสัตย์"], answer: 1, explanation: "วิริยะ หมายถึง ความเพียรหรือความพยายามอย่างต่อเนื่องในการทำสิ่งใดสิ่งหนึ่ง" },
-  { id: "th-02", subject: "thai", topic: "การอ่านจับใจความ", prompt: "“การอ่านอย่างสม่ำเสมอช่วยเพิ่มคลังคำศัพท์ และทำให้เข้าใจเนื้อหาที่ซับซ้อนได้ดีขึ้น” ใจความสำคัญคือข้อใด", choices: ["การอ่านต้องใช้เวลานาน", "คำศัพท์เป็นสิ่งสำคัญที่สุด", "การอ่านสม่ำเสมอช่วยพัฒนาความเข้าใจ", "เนื้อหาซับซ้อนอ่านได้ยากเสมอ"], answer: 2, explanation: "ประโยคกล่าวถึงประโยชน์ของการอ่านอย่างสม่ำเสมอ โดยมีทั้งการเพิ่มคำศัพท์และพัฒนาความเข้าใจเป็นรายละเอียดสนับสนุน" },
-  { id: "th-03", subject: "thai", topic: "การใช้ภาษา", prompt: "ข้อใดใช้ภาษาได้กระชับและชัดเจนที่สุด", choices: ["เนื่องด้วยเพราะฝนตกจึงทำให้รถติด", "จากเหตุที่มีฝนตกจึงส่งผลให้รถติด", "ฝนตกหนักจึงทำให้การจราจรติดขัด", "ด้วยเหตุผลที่ว่าฝนตกทำให้รถติดขัดขึ้นมา"], answer: 2, explanation: "ข้อ 3 สื่อความหมายตรงไปตรงมา ไม่ใช้คำซ้ำซ้อนหรือโครงสร้างวกวน" },
-  { id: "th-04", subject: "thai", topic: "เหตุผล", prompt: "ทุกคนที่ผ่านการอบรมจะได้รับใบรับรอง มานะผ่านการอบรม ข้อสรุปใดสมเหตุสมผล", choices: ["มานะอาจได้รับใบรับรอง", "มานะได้รับใบรับรอง", "ทุกคนได้รับใบรับรองโดยไม่ต้องอบรม", "สรุปไม่ได้ว่ามานะอบรมหรือไม่"], answer: 1, explanation: "เมื่อกำหนดว่าผู้ผ่านการอบรมทุกคนจะได้รับใบรับรอง และมานะผ่านการอบรม จึงสรุปได้ว่ามานะได้รับใบรับรอง" },
+  // การคิดวิเคราะห์เชิงภาษา
+  { id: "an-v01", subject: "analysis", topic: "การอ่านจับใจความ", prompt: "หน่วยงานแห่งหนึ่งปรับระบบรับคำร้องเป็นระบบออนไลน์ ทำให้ประชาชนยื่นคำร้องได้ตลอดเวลา อย่างไรก็ตาม ผู้สูงอายุบางส่วนยังต้องการความช่วยเหลือในการใช้งาน ข้อใดสรุปสาระสำคัญได้ดีที่สุด", choices: ["ระบบออนไลน์ทำให้เจ้าหน้าที่ไม่จำเป็นต้องให้บริการอีกต่อไป", "การให้บริการออนไลน์เพิ่มความสะดวก แต่ควรมีช่องทางช่วยเหลือผู้ใช้ที่ยังไม่พร้อม", "ผู้สูงอายุไม่สามารถใช้บริการภาครัฐผ่านระบบออนไลน์ได้", "หน่วยงานควรยกเลิกช่องทางออนไลน์และกลับไปใช้กระดาษ"], answer: 1, explanation: "ข้อความกล่าวทั้งประโยชน์ของระบบออนไลน์และข้อจำกัดของผู้ใช้บางกลุ่ม จึงควรสรุปให้ครบทั้งสองด้าน" },
+  { id: "an-v02", subject: "analysis", topic: "การสรุปความ", prompt: "“การกำหนดเป้าหมายที่ชัดเจนช่วยให้บุคลากรทราบทิศทางการทำงาน ส่วนการติดตามผลเป็นระยะช่วยให้หน่วยงานปรับวิธีดำเนินงานได้ทันต่อปัญหา” ข้อใดเป็นใจความสำคัญ", choices: ["การติดตามผลมีความสำคัญกว่าการกำหนดเป้าหมายเสมอ", "บุคลากรควรทำงานโดยไม่เปลี่ยนแปลงวิธีดำเนินงาน", "เป้าหมายและการติดตามผลช่วยให้การทำงานมีทิศทางและปรับปรุงได้", "หน่วยงานควรกำหนดเป้าหมายเฉพาะเมื่อเกิดปัญหา"], answer: 2, explanation: "ทั้งการกำหนดเป้าหมายและการติดตามผลเป็นองค์ประกอบที่ช่วยให้การทำงานมีทิศทางและปรับปรุงได้" },
+  { id: "an-v03", subject: "analysis", topic: "การตีความ", prompt: "“แม้โครงการจะดำเนินการได้ตามกำหนดเวลา แต่ผลการประเมินพบว่าประชาชนบางกลุ่มยังเข้าไม่ถึงบริการ” ข้อใดตีความได้ถูกต้อง", choices: ["โครงการประสบความสำเร็จครบทุกด้านแล้ว", "การดำเนินงานตรงเวลาไม่ได้รับประกันว่าประชาชนทุกกลุ่มจะเข้าถึงบริการ", "ประชาชนทุกกลุ่มได้รับบริการเท่าเทียมกัน", "ผลการประเมินไม่มีความจำเป็นเมื่อโครงการเสร็จตามเวลา"], answer: 1, explanation: "ข้อความแยกความสำเร็จด้านเวลาออกจากผลลัพธ์ด้านการเข้าถึงบริการ" },
+  { id: "an-v04", subject: "analysis", topic: "การเรียงข้อความ", prompt: "จงเรียงข้อความให้เป็นเหตุเป็นผลมากที่สุด\n1) หน่วยงานจึงนำผลการประเมินมาปรับปรุงขั้นตอนการให้บริการ\n2) การประเมินความพึงพอใจช่วยให้ทราบปัญหาที่ผู้รับบริการพบ\n3) เมื่อปรับปรุงแล้วจึงติดตามผลอีกครั้งเพื่อดูว่าปัญหาลดลงหรือไม่\n4) ข้อมูลจากผู้รับบริการจึงเป็นประโยชน์ต่อการพัฒนางาน", choices: ["2 – 4 – 1 – 3", "1 – 2 – 3 – 4", "4 – 3 – 2 – 1", "2 – 1 – 4 – 3"], answer: 0, explanation: "เริ่มจากการประเมินเพื่อให้ได้ข้อมูล จากนั้นระบุประโยชน์ของข้อมูล นำไปปรับปรุง และติดตามผลตามลำดับ" },
+  { id: "an-v05", subject: "analysis", topic: "การใช้ภาษา", prompt: "ข้อใดใช้ภาษาได้กระชับ ชัดเจน และไม่ซ้ำซ้อน", choices: ["เนื่องด้วยเพราะมีข้อจำกัดจึงทำให้ต้องเลื่อนการประชุม", "หน่วยงานได้ดำเนินการตรวจสอบข้อมูลดังกล่าวแล้ว", "จากสาเหตุที่เนื่องมาจากฝนตกจึงทำให้เกิดน้ำท่วม", "โปรดกรุณาส่งเอกสารกลับคืนมายังหน่วยงานอีกครั้ง"], answer: 1, explanation: "ข้อ 2 ใช้ถ้อยคำตรงประเด็น ส่วนตัวเลือกอื่นมีคำซ้ำซ้อน เช่น เนื่องด้วยเพราะ โปรดกรุณา และกลับคืน" },
+  { id: "an-v06", subject: "analysis", topic: "การอนุมาน", prompt: "ทุกคำขอที่เอกสารครบถ้วนจะเข้าสู่ขั้นตอนพิจารณา คำขอของนิดามีเอกสารครบถ้วน ข้อใดสรุปได้แน่นอน", choices: ["คำขอของนิดาได้รับอนุมัติแล้ว", "คำขอของนิดาจะเข้าสู่ขั้นตอนพิจารณา", "นิดาไม่ต้องดำเนินการใดอีก", "คำขอของนิดาจะได้รับอนุมัติภายในวันเดียว"], answer: 1, explanation: "ข้อมูลรองรับเพียงว่าคำขอเข้าสู่ขั้นตอนพิจารณา ไม่ได้ระบุผลการพิจารณาหรือระยะเวลา" },
+  { id: "an-v07", subject: "analysis", topic: "ความสัมพันธ์ของเหตุและผล", prompt: "หน่วยงานกำหนดให้แจ้งผลการพิจารณาผ่านระบบข้อความอัตโนมัติ หลังเริ่มใช้ระบบ จำนวนผู้มาติดตามสถานะที่สำนักงานลดลง ข้อใดเป็นข้อสรุปที่สมเหตุสมผลที่สุด", choices: ["ระบบข้อความเป็นสาเหตุเดียวที่ทำให้ประชาชนไม่มาติดต่อ", "การแจ้งสถานะอาจช่วยลดความจำเป็นในการเดินทางมาติดตามผล", "ประชาชนไม่สนใจผลการพิจารณาอีกต่อไป", "จำนวนคำขอของหน่วยงานลดลงแน่นอน"], answer: 1, explanation: "ข้อมูลบ่งชี้ความสัมพันธ์ที่เป็นไปได้ระหว่างการแจ้งสถานะกับการลดการมาติดตาม แต่ยังไม่พิสูจน์ว่าเป็นสาเหตุเดียว" },
+  { id: "an-v08", subject: "analysis", topic: "การเลือกข้อความ", prompt: "หากต้องเขียนประกาศให้ประชาชนทราบเรื่องการเปลี่ยนเวลาทำการ ข้อใดเหมาะสมที่สุด", choices: ["หน่วยงานอาจเปลี่ยนเวลาในบางวันตามความเหมาะสม", "แจ้งให้ทราบโดยทั่วกันว่าเวลาทำการเปลี่ยนแปลงแล้ว", "ตั้งแต่วันที่ 1 สิงหาคม หน่วยงานเปิดให้บริการเวลา 08.30–16.30 น. ในวันราชการ", "ผู้มาติดต่อควรสอบถามเวลาทำการด้วยตนเองทุกครั้ง"], answer: 2, explanation: "ประกาศที่ดีควรระบุวันเริ่มใช้และช่วงเวลาให้บริการอย่างชัดเจน" },
+  { id: "an-v09", subject: "analysis", topic: "การตีความข้อความ", prompt: "“การเปิดเผยข้อมูลภาครัฐควรดำเนินการภายใต้กฎหมาย โดยคำนึงถึงประโยชน์สาธารณะและการคุ้มครองข้อมูลส่วนบุคคล” ข้อใดสอดคล้องกับข้อความ", choices: ["ข้อมูลของรัฐทุกประเภทต้องเปิดเผยโดยไม่มีข้อยกเว้น", "การคุ้มครองข้อมูลส่วนบุคคลทำให้เปิดเผยข้อมูลไม่ได้ทุกกรณี", "การเปิดเผยข้อมูลต้องสมดุลระหว่างประโยชน์สาธารณะกับสิทธิส่วนบุคคล", "หน่วยงานสามารถเปิดเผยข้อมูลได้ตามความสะดวก"], answer: 2, explanation: "ข้อความเน้นการเปิดเผยข้อมูลตามกรอบกฎหมาย พร้อมคำนึงถึงประโยชน์สาธารณะและสิทธิส่วนบุคคล" },
+  { id: "an-v10", subject: "analysis", topic: "การสรุปเหตุผล", prompt: "ผู้สมัครทุกคนต้องยื่นใบสมัครภายในกำหนดเวลา ผู้สมัครที่ยื่นล่าช้าจะไม่ได้รับการพิจารณา เอกสารของปรีชายื่นหลังพ้นกำหนด ข้อใดถูกต้อง", choices: ["ปรีชาจะได้รับการพิจารณาเป็นกรณีพิเศษ", "ปรีชาไม่ได้รับการพิจารณาตามเงื่อนไขที่กำหนด", "ปรีชามีคุณสมบัติไม่ครบทุกด้าน", "ปรีชาไม่เคยสมัครสอบ"], answer: 1, explanation: "ข้อเท็จจริงระบุว่ายื่นหลังพ้นกำหนด และเงื่อนไขระบุว่าผู้ยื่นล่าช้าไม่ได้รับการพิจารณา" },
 
-  { id: "ma-01", subject: "math", topic: "ร้อยละ", prompt: "สินค้าราคา 800 บาท ลดราคา 15% ต้องชำระเงินกี่บาท", choices: ["620 บาท", "660 บาท", "680 บาท", "700 บาท"], answer: 2, explanation: "ส่วนลด = 800 × 15 ÷ 100 = 120 บาท ราคาหลังลด = 800 − 120 = 680 บาท" },
-  { id: "ma-02", subject: "math", topic: "ค่าเฉลี่ย", prompt: "คะแนน 4 วิชา คือ 60, 70, 80 และ 90 คะแนน ค่าเฉลี่ยเท่ากับเท่าใด", choices: ["70", "75", "80", "85"], answer: 1, explanation: "ค่าเฉลี่ย = (60 + 70 + 80 + 90) ÷ 4 = 300 ÷ 4 = 75 คะแนน" },
-  { id: "ma-03", subject: "math", topic: "อัตราส่วน", prompt: "น้ำหวานผสมน้ำในอัตราส่วน 1 : 4 หากใช้น้ำหวาน 2 แก้ว ต้องใช้น้ำกี่แก้ว", choices: ["4 แก้ว", "6 แก้ว", "8 แก้ว", "10 แก้ว"], answer: 2, explanation: "อัตราส่วนน้ำหวานต่อน้ำคือ 1 : 4 เมื่อเพิ่มน้ำหวานเป็น 2 แก้ว จึงใช้น้ำ 2 × 4 = 8 แก้ว" },
-  { id: "ma-04", subject: "math", topic: "อนุกรม", prompt: "จงหาจำนวนถัดไปของ 3, 6, 12, 24, ...", choices: ["30", "36", "42", "48"], answer: 3, explanation: "แต่ละจำนวนคูณ 2 จากจำนวนก่อนหน้า ดังนั้น 24 × 2 = 48" },
+  // การคิดวิเคราะห์เชิงนามธรรม
+  { id: "an-a01", subject: "analysis", topic: "อุปมาอุปไมย", prompt: "แพทย์ : โรงพยาบาล มีความสัมพันธ์เช่นเดียวกับครู : ข้อใด", choices: ["หนังสือ", "โรงเรียน", "นักเรียน", "กระดาน"], answer: 1, explanation: "แพทย์ปฏิบัติงานในโรงพยาบาล เช่นเดียวกับครูปฏิบัติงานในโรงเรียน" },
+  { id: "an-a02", subject: "analysis", topic: "อุปมาอุปไมย", prompt: "เข็มทิศ : ทิศทาง มีความสัมพันธ์เช่นเดียวกับนาฬิกา : ข้อใด", choices: ["เวลา", "ระยะทาง", "อุณหภูมิ", "น้ำหนัก"], answer: 0, explanation: "เข็มทิศใช้บอกทิศทาง ส่วนนาฬิกาใช้บอกเวลา" },
+  { id: "an-a03", subject: "analysis", topic: "อนุกรมตัวอักษร", prompt: "จงหาตัวอักษรถัดไป: A, C, F, J, O, ...", choices: ["S", "T", "U", "V"], answer: 2, explanation: "ตำแหน่งตัวอักษรเพิ่มทีละ 2, 3, 4, 5 ดังนั้นครั้งถัดไปเพิ่ม 6 จาก O เป็น U" },
+  { id: "an-a04", subject: "analysis", topic: "อนุกรมสัญลักษณ์", prompt: "จงหาสัญลักษณ์ถัดไป: ▲, ■, ▲▲, ■■, ▲▲▲, ...", choices: ["▲▲▲▲", "■■■", "▲■■", "■■■■"], answer: 1, explanation: "สัญลักษณ์สลับรูปสามเหลี่ยมและสี่เหลี่ยม โดยจำนวนเพิ่มขึ้นทีละหนึ่ง จึงเป็นสี่เหลี่ยม 3 รูป" },
+  { id: "an-a05", subject: "analysis", topic: "ตรรกศาสตร์", prompt: "กำหนดให้ทุก A เป็น B และไม่มี B คนใดเป็น C ข้อใดเป็นจริงแน่นอน", choices: ["A บางคนเป็น C", "ไม่มี A คนใดเป็น C", "C ทุกคนเป็น A", "B ทุกคนเป็น A"], answer: 1, explanation: "เมื่อ A ทั้งหมดอยู่ในกลุ่ม B และ B ไม่มีสมาชิกที่เป็น C จึงไม่มี A คนใดเป็น C" },
+  { id: "an-a06", subject: "analysis", topic: "ความสัมพันธ์ของลำดับ", prompt: "จงหาจำนวนถัดไป: 2, 5, 11, 23, 47, ...", choices: ["93", "94", "95", "96"], answer: 2, explanation: "แต่ละจำนวนคูณ 2 แล้วบวก 1: 2→5→11→23→47 ดังนั้น 47×2+1 = 95" },
+  { id: "an-a07", subject: "analysis", topic: "การจัดกลุ่ม", prompt: "ข้อใดแตกต่างจากพวกมากที่สุด", choices: ["มกราคม", "มีนาคม", "พฤษภาคม", "มิถุนายน"], answer: 3, explanation: "สามเดือนแรกมี 31 วัน ส่วนเดือนมิถุนายนมี 30 วัน" },
+  { id: "an-a08", subject: "analysis", topic: "การเปรียบเทียบเงื่อนไข", prompt: "กำหนดให้ P มากกว่า Q, Q มากกว่า R และ S น้อยกว่า R ข้อใดเรียงจากมากไปน้อยถูกต้อง", choices: ["P > Q > R > S", "Q > P > S > R", "P > R > Q > S", "S > R > Q > P"], answer: 0, explanation: "จากเงื่อนไข P>Q>R และ R>S จึงได้ P>Q>R>S" },
+  { id: "an-a09", subject: "analysis", topic: "การหาข้อสรุป", prompt: "ถ้าวันนี้เป็นวันพุธ อีก 45 วันจะตรงกับวันใด", choices: ["วันพฤหัสบดี", "วันศุกร์", "วันเสาร์", "วันอาทิตย์"], answer: 1, explanation: "45 หาร 7 เหลือเศษ 3 นับจากวันพุธไป 3 วัน คือวันเสาร์? ตรวจนับ: พฤหัส 1 ศุกร์ 2 เสาร์ 3 ดังนั้นคำตอบคือวันเสาร์" },
+  { id: "an-a10", subject: "analysis", topic: "ความสัมพันธ์เชิงเหตุผล", prompt: "กำหนดว่า “ถ้าระบบขัดข้อง เจ้าหน้าที่จะเปิดช่องทางสำรอง” ขณะนี้เจ้าหน้าที่เปิดช่องทางสำรอง ข้อใดสรุปได้ถูกต้องที่สุด", choices: ["ระบบขัดข้องแน่นอน", "ระบบไม่ขัดข้องแน่นอน", "ยังสรุปไม่ได้ว่าระบบขัดข้องหรือไม่ เพราะอาจเปิดช่องทางสำรองด้วยเหตุอื่น", "เจ้าหน้าที่ละเลยระบบหลัก"], answer: 2, explanation: "เงื่อนไขให้ผลเมื่อระบบขัดข้อง แต่การพบผลไม่ได้ยืนยันว่ามีสาเหตุเดียว จึงย้อนสรุปไม่ได้" },
 
-  { id: "en-01", subject: "english", topic: "Grammar", prompt: "Choose the correct sentence.", choices: ["She go to work every day.", "She going to work every day.", "She goes to work every day.", "She gone to work every day."], answer: 2, explanation: "In the present simple tense, a third-person singular subject takes a verb ending in -s or -es. Therefore, “goes” is correct." },
-  { id: "en-02", subject: "english", topic: "Vocabulary", prompt: "What is the closest meaning of “reliable”?", choices: ["Expensive", "Trustworthy", "Temporary", "Difficult"], answer: 1, explanation: "Reliable means able to be trusted or depended on. The closest choice is “Trustworthy”." },
-  { id: "en-03", subject: "english", topic: "Prepositions", prompt: "The meeting starts _____ 9 a.m.", choices: ["in", "on", "at", "by"], answer: 2, explanation: "Use “at” with a specific clock time: at 9 a.m." },
-  { id: "en-04", subject: "english", topic: "Reading", prompt: "“The library is closed on Sunday but opens from Monday to Saturday.” When can people visit the library?", choices: ["Only Sunday", "Monday to Saturday", "Every day", "Saturday only"], answer: 1, explanation: "The sentence says the library opens from Monday to Saturday and is closed on Sunday." },
+  // การคิดวิเคราะห์เชิงปริมาณ
+  { id: "an-q01", subject: "analysis", topic: "ร้อยละ", prompt: "งบประมาณ 240,000 บาท ถูกใช้ไป 35% เหลืองบประมาณเท่าใด", choices: ["144,000 บาท", "150,000 บาท", "156,000 บาท", "168,000 บาท"], answer: 2, explanation: "ใช้ไป 84,000 บาท คงเหลือ 240,000−84,000 = 156,000 บาท" },
+  { id: "an-q02", subject: "analysis", topic: "ค่าเฉลี่ย", prompt: "คะแนน 5 ครั้งคือ 12, 15, 18, 20 และ 25 ค่าเฉลี่ยเท่ากับเท่าใด", choices: ["16", "18", "19", "20"], answer: 1, explanation: "ผลรวม 90 หาร 5 ได้ค่าเฉลี่ย 18" },
+  { id: "an-q03", subject: "analysis", topic: "อัตราส่วน", prompt: "จำนวนเจ้าหน้าที่ชายต่อหญิงเป็น 3:5 หากมีเจ้าหน้าที่รวม 64 คน จะมีเจ้าหน้าที่หญิงกี่คน", choices: ["24 คน", "32 คน", "40 คน", "48 คน"], answer: 2, explanation: "รวมส่วน 8 ส่วน หนึ่งส่วนเท่ากับ 64÷8=8 คน เพศหญิงมี 5 ส่วน คือ 40 คน" },
+  { id: "an-q04", subject: "analysis", topic: "อนุกรมตัวเลข", prompt: "จงหาจำนวนถัดไป: 4, 9, 16, 25, 36, ...", choices: ["42", "45", "49", "64"], answer: 2, explanation: "เป็นกำลังสองของ 2, 3, 4, 5, 6 ดังนั้นจำนวนถัดไปคือ 7² = 49" },
+  { id: "an-q05", subject: "analysis", topic: "การเปรียบเทียบข้อมูล", prompt: "หน่วยงาน A ให้บริการ 120, 150 และ 180 รายใน 3 เดือน ส่วนหน่วยงาน B ให้บริการ 140, 145 และ 165 ราย หน่วยงานใดมีจำนวนเฉลี่ยต่อเดือนมากกว่า", choices: ["หน่วยงาน A", "หน่วยงาน B", "เท่ากัน", "ข้อมูลไม่เพียงพอ"], answer: 0, explanation: "A เฉลี่ย 150 รายต่อเดือน ส่วน B เฉลี่ย 150 รายต่อเดือนเช่นกัน ดังนั้นคำตอบคือเท่ากัน" },
+  { id: "an-q06", subject: "analysis", topic: "อัตราเร็ว", prompt: "รถเดินทาง 180 กิโลเมตรในเวลา 3 ชั่วโมง โดยใช้ความเร็วเฉลี่ยเท่าเดิม หากเดินทาง 5 ชั่วโมงจะได้ระยะทางเท่าใด", choices: ["240 กิโลเมตร", "270 กิโลเมตร", "300 กิโลเมตร", "360 กิโลเมตร"], answer: 2, explanation: "ความเร็วเฉลี่ย 180÷3 = 60 กม./ชม. ใน 5 ชั่วโมงเดินทางได้ 60×5 = 300 กิโลเมตร" },
+  { id: "an-q07", subject: "analysis", topic: "กำไรและขาดทุน", prompt: "ซื้อสินค้า 1,200 บาท ขาย 1,380 บาท ได้กำไรกี่เปอร์เซ็นต์ของต้นทุน", choices: ["10%", "12%", "15%", "18%"], answer: 2, explanation: "กำไร 180 บาท คิดเป็น 180÷1,200×100 = 15%" },
+  { id: "an-q08", subject: "analysis", topic: "การทำงานร่วมกัน", prompt: "เจ้าหน้าที่ 6 คนทำงานเสร็จใน 8 วัน หากทุกคนทำงานได้เท่ากัน เจ้าหน้าที่ 12 คนจะใช้เวลากี่วัน", choices: ["2 วัน", "4 วัน", "6 วัน", "8 วัน"], answer: 1, explanation: "ปริมาณงานเท่ากับ 6×8 = 48 คน-วัน เมื่อมี 12 คน ใช้เวลา 48÷12 = 4 วัน" },
+  { id: "an-q09", subject: "analysis", topic: "การประเมินความเพียงพอของข้อมูล", prompt: "ต้องการหาค่า x จากสมการ 2x + y = 20 ข้อมูลใดเพียงพอที่จะหาค่า x ได้แน่นอน", choices: ["ทราบว่า y เป็นจำนวนบวก", "ทราบว่า y = 8", "ทราบว่า x มากกว่า 0", "ทราบว่า x และ y เป็นจำนวนเต็ม"], answer: 1, explanation: "เมื่อ y=8 จะได้ 2x=12 จึงหา x=6 ได้แน่นอน ตัวเลือกอื่นยังไม่ระบุค่าเฉพาะของ x" },
+  { id: "an-q10", subject: "analysis", topic: "ข้อมูลเชิงตาราง", prompt: "หน่วยงานรับเรื่องร้องเรียน 4 เดือน: มกราคม 40 เรื่อง กุมภาพันธ์ 50 เรื่อง มีนาคม 45 เรื่อง เมษายน 65 เรื่อง เดือนใดมีจำนวนเพิ่มขึ้นจากเดือนก่อนหน้ามากที่สุด", choices: ["กุมภาพันธ์", "มีนาคม", "เมษายน", "เพิ่มขึ้นเท่ากันทุกเดือน"], answer: 2, explanation: "ก.พ. เพิ่ม 10 เรื่อง มี.ค. ลด 5 เรื่อง เม.ย. เพิ่ม 20 เรื่อง จึงเพิ่มขึ้นมากที่สุดในเดือนเมษายน" },
 
-  { id: "la-01", subject: "law", topic: "การบริหารราชการ", prompt: "การบริหารราชการที่ดีควรให้ความสำคัญกับสิ่งใดเป็นหลัก", choices: ["ความสะดวกของเจ้าหน้าที่เท่านั้น", "ประโยชน์สุขของประชาชน", "การเพิ่มขั้นตอนการทำงาน", "การลดการเปิดเผยข้อมูล"], answer: 1, explanation: "การบริหารราชการที่ดีมุ่งให้เกิดประโยชน์สุขแก่ประชาชน พร้อมการทำงานอย่างมีประสิทธิภาพและตรวจสอบได้" },
-  { id: "la-02", subject: "law", topic: "จริยธรรม", prompt: "เมื่อเจ้าหน้าที่พบว่าตนมีส่วนได้เสียในเรื่องที่กำลังพิจารณา ควรปฏิบัติอย่างไร", choices: ["ดำเนินการต่อโดยไม่แจ้งใคร", "ให้คนใกล้ชิดตัดสินใจแทนอย่างไม่เป็นทางการ", "เปิดเผยข้อเท็จจริงและปฏิบัติตามมาตรการจัดการผลประโยชน์ทับซ้อน", "เร่งอนุมัติเรื่องดังกล่าว"], answer: 2, explanation: "การเปิดเผยส่วนได้เสียและดำเนินการตามมาตรการที่กำหนด ช่วยป้องกันผลประโยชน์ทับซ้อนและรักษาความเป็นธรรม" },
-  { id: "la-03", subject: "law", topic: "ความโปร่งใส", prompt: "ข้อใดเป็นแนวปฏิบัติที่ส่งเสริมความโปร่งใสในการทำงานภาครัฐ", choices: ["เก็บหลักเกณฑ์ไว้เฉพาะภายใน", "ใช้เกณฑ์แตกต่างกันตามความสนิทสนม", "บันทึกเหตุผลและเปิดเผยข้อมูลตามหลักเกณฑ์ที่กฎหมายกำหนด", "หลีกเลี่ยงการตอบข้อซักถามทุกกรณี"], answer: 2, explanation: "การมีหลักเกณฑ์ชัดเจน บันทึกเหตุผล และเปิดเผยข้อมูลตามกฎหมาย ช่วยให้ตรวจสอบการทำงานได้" },
-  { id: "la-04", subject: "law", topic: "ความรับผิดชอบ", prompt: "เมื่อพบข้อผิดพลาดในการให้บริการประชาชน เจ้าหน้าที่ควรทำอย่างไรเป็นลำดับแรก", choices: ["ปกปิดข้อผิดพลาด", "ตรวจสอบข้อเท็จจริง แจ้งผู้เกี่ยวข้อง และเร่งแก้ไขตามหน้าที่", "กล่าวโทษผู้รับบริการ", "ละเว้นเรื่องไว้จนกว่าจะมีผู้ร้องเรียน"], answer: 1, explanation: "ควรตรวจสอบข้อเท็จจริง สื่อสารอย่างเหมาะสม และดำเนินการแก้ไขตามขั้นตอนและอำนาจหน้าที่" }
+  // ภาษาอังกฤษ
+  { id: "en-01", subject: "english", topic: "Vocabulary", prompt: "Choose the closest meaning of “efficient”.", choices: ["Working well without wasting time or resources", "Being expensive and complicated", "Taking a long time to finish", "Avoiding responsibility"], answer: 0, explanation: "Efficient means achieving results without wasting time, effort, or resources." },
+  { id: "en-02", subject: "english", topic: "Vocabulary", prompt: "The word “mandatory” is closest in meaning to:", choices: ["Optional", "Required", "Unusual", "Temporary"], answer: 1, explanation: "Mandatory means required by a rule, law, or authority." },
+  { id: "en-03", subject: "english", topic: "Grammar", prompt: "Each of the applicants _____ required to submit an identification document.", choices: ["are", "were", "is", "have"], answer: 2, explanation: "“Each” is singular, so it takes the singular verb “is”." },
+  { id: "en-04", subject: "english", topic: "Grammar", prompt: "The report _____ by the committee before it was submitted.", choices: ["reviewed", "was reviewed", "has reviewing", "is review"], answer: 1, explanation: "The sentence is passive and refers to a completed past action: “was reviewed”." },
+  { id: "en-05", subject: "english", topic: "Prepositions", prompt: "Applicants must submit the form _____ Friday.", choices: ["by", "at", "among", "during"], answer: 0, explanation: "“By Friday” means no later than Friday, which fits a submission deadline." },
+  { id: "en-06", subject: "english", topic: "Sentence Completion", prompt: "The office introduced an online service _____ reduce waiting time.", choices: ["so that", "in order to", "because of", "despite"], answer: 1, explanation: "“In order to” is followed by a base verb and expresses purpose." },
+  { id: "en-07", subject: "english", topic: "Error Recognition", prompt: "Choose the grammatically correct sentence.", choices: ["The information are confidential.", "The informations are confidential.", "The information is confidential.", "An information is confidential."], answer: 2, explanation: "“Information” is an uncountable noun and takes a singular verb." },
+  { id: "en-08", subject: "english", topic: "Conversation", prompt: "A visitor says, “Could you tell me where the registration desk is?” Which response is the most appropriate?", choices: ["I don't know and I don't care.", "Certainly. It is next to the main entrance.", "You should not ask me.", "The registration was yesterday."], answer: 1, explanation: "The response is polite, directly answers the question, and gives a clear location." },
+  { id: "en-09", subject: "english", topic: "Reading Comprehension", prompt: "Read: “The agency extended its service hours during the final week of registration because many applicants had difficulty visiting during normal office hours.” Why did the agency extend its service hours?", choices: ["To reduce the number of applicants", "Because applicants needed more convenient access", "Because the registration system had been cancelled", "To shorten the registration period"], answer: 1, explanation: "The passage directly states that applicants had difficulty visiting during normal office hours." },
+  { id: "en-10", subject: "english", topic: "Reading Comprehension", prompt: "Read: “Employees are encouraged to report security incidents immediately. Early reporting allows the IT team to limit potential damage.” What is the main purpose of early reporting?", choices: ["To assign blame quickly", "To prevent all computer use", "To limit possible harm", "To delay the investigation"], answer: 2, explanation: "The second sentence explains that early reporting helps limit potential damage." },
+  { id: "en-11", subject: "english", topic: "Vocabulary in Context", prompt: "In the sentence “The new policy aims to enhance public access to information,” the word “enhance” means:", choices: ["Improve", "Prevent", "Remove", "Delay"], answer: 0, explanation: "Enhance means to improve or increase the quality or value of something." },
+  { id: "en-12", subject: "english", topic: "Grammar", prompt: "If the documents _____ complete, the application will be processed.", choices: ["is", "are", "was", "be"], answer: 1, explanation: "“Documents” is plural, so the correct verb is “are”." },
+  { id: "en-13", subject: "english", topic: "Sentence Meaning", prompt: "Choose the sentence closest in meaning to: “Although the process is simple, applicants should read the instructions carefully.”", choices: ["The process is simple, so instructions are unnecessary.", "Applicants should read the instructions carefully despite the simple process.", "The instructions make the process difficult.", "Applicants should avoid reading the instructions."], answer: 1, explanation: "“Although” indicates contrast: even though the process is simple, careful reading is still advised." },
+  { id: "en-14", subject: "english", topic: "Connectors", prompt: "The system was temporarily unavailable; _____, applicants could submit their documents in person.", choices: ["however", "therefore", "because", "unless"], answer: 0, explanation: "“However” introduces a contrasting alternative to the unavailable online system." },
+  { id: "en-15", subject: "english", topic: "Reading Comprehension", prompt: "Read: “Public notices should use clear language and provide contact details so that people can understand the requirements and ask questions when necessary.” Which feature is recommended?", choices: ["Technical language only", "Omitting contact details", "Clear wording and contact information", "Providing requirements after the deadline"], answer: 2, explanation: "The passage recommends clear language and contact details to support public understanding." },
+
+  // ความรู้และลักษณะการเป็นข้าราชการที่ดี
+  { id: "gov-01", subject: "government", topic: "ระเบียบบริหารราชการแผ่นดิน", prompt: "ข้อใดสะท้อนหลักการจัดระเบียบบริหารราชการแผ่นดินได้เหมาะสมที่สุด", choices: ["หน่วยงานทุกแห่งปฏิบัติงานโดยไม่ต้องประสานกัน", "การแบ่งส่วนราชการมีวัตถุประสงค์เพื่อจัดภารกิจและความรับผิดชอบให้ชัดเจน", "เจ้าหน้าที่สามารถใช้อำนาจแทนหน่วยงานอื่นได้เสมอ", "การสั่งการไม่จำเป็นต้องอยู่ภายใต้กฎหมาย"], answer: 1, explanation: "การจัดระเบียบบริหารราชการช่วยกำหนดภารกิจ อำนาจหน้าที่ และความรับผิดชอบของส่วนราชการให้ชัดเจน ภายใต้กฎหมาย" },
+  { id: "gov-02", subject: "government", topic: "ระเบียบบริหารราชการแผ่นดิน", prompt: "เมื่อได้รับมอบหมายงานจากผู้บังคับบัญชา เจ้าหน้าที่ควรดำเนินการอย่างไร", choices: ["ปฏิบัติตามคำสั่งทุกกรณีแม้ขัดกฎหมาย", "ตรวจสอบขอบเขตหน้าที่และดำเนินการตามกฎหมาย ระเบียบ และคำสั่งที่ชอบด้วยกฎหมาย", "มอบหมายต่อให้บุคคลภายนอกโดยไม่แจ้ง", "งดดำเนินการจนกว่าจะมีคำสั่งซ้ำ"], answer: 1, explanation: "การปฏิบัติราชการต้องอยู่ภายในอำนาจหน้าที่และเป็นไปตามกฎหมาย ระเบียบ และคำสั่งที่ชอบด้วยกฎหมาย" },
+  { id: "gov-03", subject: "government", topic: "หลักการบริหารกิจการบ้านเมืองที่ดี", prompt: "หลักการบริหารกิจการบ้านเมืองที่ดีให้ความสำคัญกับผลลัพธ์ใดเป็นสำคัญ", choices: ["ประโยชน์สุขของประชาชน", "จำนวนเอกสารที่ผลิตได้", "ความสะดวกของหน่วยงานเพียงด้านเดียว", "การเพิ่มลำดับชั้นการอนุมัติ"], answer: 0, explanation: "หลักการดังกล่าวมุ่งให้การบริหารราชการเกิดประโยชน์สุขแก่ประชาชนและมีประสิทธิภาพ" },
+  { id: "gov-04", subject: "government", topic: "หลักการบริหารกิจการบ้านเมืองที่ดี", prompt: "หน่วยงานต้องการลดขั้นตอนบริการโดยไม่ลดความถูกต้อง ควรเริ่มจากข้อใด", choices: ["ยกเลิกการตรวจสอบทั้งหมด", "วิเคราะห์กระบวนงานและตัดขั้นตอนที่ไม่จำเป็นโดยยังคงการควบคุมที่จำเป็น", "เพิ่มเอกสารเพื่อให้ตรวจสอบง่ายขึ้น", "ให้ผู้รับบริการติดต่อเจ้าหน้าที่หลายฝ่าย"], answer: 1, explanation: "การปรับปรุงกระบวนงานควรลดขั้นตอนที่ไม่จำเป็น พร้อมรักษาความถูกต้องและการตรวจสอบได้" },
+  { id: "gov-05", subject: "government", topic: "วิธีปฏิบัติราชการทางปกครอง", prompt: "ก่อนออกคำสั่งทางปกครองที่อาจกระทบสิทธิของคู่กรณี หน่วยงานควรคำนึงถึงหลักใด", choices: ["ให้คู่กรณีไม่มีโอกาสชี้แจง", "เปิดโอกาสให้คู่กรณีทราบข้อเท็จจริงและโต้แย้งแสดงพยานหลักฐานตามหลักเกณฑ์", "ออกคำสั่งก่อนแล้วจึงแจ้งเหตุผลภายหลังทุกกรณี", "ใช้ข้อมูลจากบุคคลที่ไม่เกี่ยวข้องเป็นข้อยุติ"], answer: 1, explanation: "หลักรับฟังคู่กรณีเป็นส่วนสำคัญของความเป็นธรรมในกระบวนการทางปกครอง โดยเป็นไปตามเงื่อนไขและข้อยกเว้นของกฎหมาย" },
+  { id: "gov-06", subject: "government", topic: "วิธีปฏิบัติราชการทางปกครอง", prompt: "คำสั่งทางปกครองที่ทำเป็นหนังสือโดยทั่วไปควรมีลักษณะอย่างไร", choices: ["ไม่ต้องระบุเหตุผลใด ๆ", "ระบุข้อเท็จจริงและเหตุผลที่เกี่ยวข้องตามที่กฎหมายกำหนด", "ใช้เหตุผลส่วนตัวของผู้สั่งเป็นหลัก", "ไม่จำเป็นต้องแจ้งสิทธิของผู้ได้รับผลกระทบ"], answer: 1, explanation: "การให้เหตุผลช่วยให้ผู้รับคำสั่งเข้าใจที่มาและสามารถใช้สิทธิของตนได้ ทั้งนี้ต้องเป็นไปตามข้อกำหนดและข้อยกเว้นตามกฎหมาย" },
+  { id: "gov-07", subject: "government", topic: "วิธีปฏิบัติราชการทางปกครอง", prompt: "เจ้าหน้าที่ผู้พิจารณาเรื่องมีเหตุอันอาจทำให้เกิดความไม่เป็นกลาง ควรดำเนินการอย่างไร", choices: ["พิจารณาต่อโดยไม่แจ้งผู้ใด", "เปิดเผยเหตุและปฏิบัติตามหลักเกณฑ์เรื่องการคัดค้านหรือการถอนตัวตามกฎหมาย", "เร่งออกคำสั่งเพื่อให้เรื่องเสร็จ", "ให้ผู้มีส่วนได้เสียร่วมลงมติ"], answer: 1, explanation: "กระบวนการทางปกครองต้องคำนึงถึงความเป็นกลางของเจ้าหน้าที่และดำเนินการตามหลักเกณฑ์การคัดค้านหรือถอนตัว" },
+  { id: "gov-08", subject: "government", topic: "หน้าที่และความรับผิดในการปฏิบัติหน้าที่ราชการ", prompt: "เจ้าหน้าที่พบว่าตนทำข้อมูลราชการผิดพลาดและอาจกระทบต่อประชาชน ควรทำอย่างไร", choices: ["ปกปิดเพื่อรักษาภาพลักษณ์", "แจ้งผู้บังคับบัญชา ตรวจสอบข้อเท็จจริง และเร่งแก้ไขตามหน้าที่", "ลบหลักฐานทั้งหมด", "รอให้ประชาชนร้องเรียนก่อน"], answer: 1, explanation: "เจ้าหน้าที่ควรรับผิดชอบต่อข้อผิดพลาด แจ้งผู้เกี่ยวข้องและแก้ไขอย่างโปร่งใสตามขั้นตอน" },
+  { id: "gov-09", subject: "government", topic: "หน้าที่และความรับผิดในการปฏิบัติหน้าที่ราชการ", prompt: "ข้อใดเป็นการใช้ทรัพย์สินของทางราชการอย่างเหมาะสม", choices: ["นำไปใช้ส่วนตัวเป็นประจำโดยไม่ขออนุญาต", "ใช้เพื่อประโยชน์ราชการตามวัตถุประสงค์และระเบียบที่กำหนด", "ให้บุคคลภายนอกยืมโดยไม่บันทึก", "ใช้ทรัพย์สินราชการเพื่อประโยชน์ทางธุรกิจของตน"], answer: 1, explanation: "ทรัพย์สินของทางราชการต้องใช้เพื่อภารกิจของรัฐและเป็นไปตามระเบียบควบคุมดูแล" },
+  { id: "gov-10", subject: "government", topic: "หน้าที่และความรับผิดในการปฏิบัติหน้าที่ราชการ", prompt: "เมื่อได้รับข้อมูลที่อาจเป็นความลับของทางราชการ เจ้าหน้าที่ควรปฏิบัติอย่างไร", choices: ["เผยแพร่ต่อสาธารณะเพื่อความสะดวก", "เก็บรักษาและใช้หรือเปิดเผยตามอำนาจหน้าที่และหลักเกณฑ์ที่เกี่ยวข้อง", "ส่งต่อให้บุคคลรู้จักเพื่อช่วยตรวจสอบ", "เก็บไว้ในอุปกรณ์ส่วนตัวโดยไม่มีมาตรการ"], answer: 1, explanation: "การเข้าถึง ใช้ และเปิดเผยข้อมูลราชการต้องอยู่ภายใต้กฎหมาย ระเบียบ และมาตรการรักษาความปลอดภัย" },
+  { id: "gov-11", subject: "government", topic: "เจตคติและจริยธรรมสำหรับข้าราชการ", prompt: "ประชาชนสองรายมีคุณสมบัติตรงตามหลักเกณฑ์เดียวกัน เจ้าหน้าที่ควรให้บริการอย่างไร", choices: ["ให้บริการผู้ที่รู้จักก่อน", "ใช้หลักเกณฑ์เดียวกันอย่างเป็นธรรมและไม่เลือกปฏิบัติ", "ให้สิทธิพิเศษแก่ผู้ที่มีอิทธิพล", "พิจารณาจากความสนิทสนม"], answer: 1, explanation: "เจ้าหน้าที่ควรปฏิบัติต่อประชาชนอย่างเสมอภาค เป็นธรรม และไม่เลือกปฏิบัติโดยไม่ชอบ" },
+  { id: "gov-12", subject: "government", topic: "เจตคติและจริยธรรมสำหรับข้าราชการ", prompt: "ผู้รับบริการมอบของขวัญให้เจ้าหน้าที่เพื่อหวังให้เร่งรัดคำขอ เจ้าหน้าที่ควรทำอย่างไร", choices: ["รับไว้เพื่อรักษาน้ำใจ", "ปฏิเสธและดำเนินการตามนโยบายและหลักเกณฑ์เรื่องการรับทรัพย์สิน", "รับไว้แต่ไม่บันทึก", "ให้เพื่อนร่วมงานรับแทน"], answer: 1, explanation: "การรับของขวัญเพื่อจูงใจการปฏิบัติหน้าที่เสี่ยงต่อผลประโยชน์ทับซ้อน ต้องปฏิบัติตามนโยบายและกฎหมายที่เกี่ยวข้อง" },
+  { id: "gov-13", subject: "government", topic: "เจตคติและจริยธรรมสำหรับข้าราชการ", prompt: "ข้อใดแสดงถึงความซื่อสัตย์สุจริตในการปฏิบัติราชการ", choices: ["รายงานผลตามข้อเท็จจริงแม้ผลจะไม่เป็นไปตามเป้าหมาย", "ปรับตัวเลขเพื่อให้หน่วยงานดูมีผลงาน", "ละเว้นข้อมูลที่ไม่เป็นประโยชน์ต่อผู้รายงาน", "ใช้ข้อมูลภายในเพื่อประโยชน์ส่วนตัว"], answer: 0, explanation: "ความซื่อสัตย์สุจริตต้องรายงานข้อเท็จจริง ไม่บิดเบือนข้อมูลและไม่แสวงหาประโยชน์โดยมิชอบ" },
+  { id: "gov-14", subject: "government", topic: "เจตคติและจริยธรรมสำหรับข้าราชการ", prompt: "เมื่อพบว่าญาติของตนเป็นผู้ยื่นข้อเสนอในกระบวนการที่ตนมีหน้าที่พิจารณา ควรทำอย่างไร", choices: ["พิจารณาให้ญาติเป็นพิเศษ", "เปิดเผยความสัมพันธ์และดำเนินการตามมาตรการป้องกันผลประโยชน์ทับซ้อน", "ไม่แจ้งใครและพิจารณาต่อ", "ขอให้ญาติถอนเรื่องโดยไม่บันทึก"], answer: 1, explanation: "การเปิดเผยส่วนได้เสียและปฏิบัติตามมาตรการช่วยรักษาความเป็นกลางและความน่าเชื่อถือของหน่วยงาน" },
+  { id: "gov-15", subject: "government", topic: "หลักธรรมาภิบาล", prompt: "ข้อใดสะท้อนหลักความรับผิดชอบและตรวจสอบได้มากที่สุด", choices: ["ไม่เปิดเผยผลการดำเนินงาน", "กำหนดผู้รับผิดชอบ บันทึกเหตุผล และรายงานผลตามตัวชี้วัดที่ตรวจสอบได้", "เปลี่ยนเกณฑ์ประเมินโดยไม่แจ้ง", "ให้ผู้ปฏิบัติงานประเมินตนเองโดยไม่มีหลักฐาน"], answer: 1, explanation: "การกำหนดผู้รับผิดชอบและเก็บหลักฐานการดำเนินงานช่วยให้ตรวจสอบและรับผิดชอบต่อผลลัพธ์ได้" }
 ];
+
 
 function formatTime(seconds: number) {
-  const minutes = Math.floor(seconds / 60).toString().padStart(2, "0");
+  const hours = Math.floor(seconds / 3600).toString().padStart(2, "0");
+  const minutes = Math.floor((seconds % 3600) / 60).toString().padStart(2, "0");
   const rest = (seconds % 60).toString().padStart(2, "0");
-  return minutes + ":" + rest;
+  return hours + ":" + minutes + ":" + rest;
 }
 
 function formatDate(value: string) {
@@ -82,6 +159,7 @@ export default function Home() {
   const [storageReady, setStorageReady] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
   const [sessionSubject, setSessionSubject] = useState<SubjectId | "all">("all");
+  const [candidateLevel, setCandidateLevel] = useState<"bachelor" | "master">("bachelor");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [secondsLeft, setSecondsLeft] = useState(EXAM_SECONDS);
@@ -236,6 +314,17 @@ export default function Home() {
   };
 
   const percent = sessionQuestions.length ? Math.round((correctCount / sessionQuestions.length) * 100) : 0;
+  const resultSections = subjects.map((subject) => {
+    const sectionQuestions = sessionQuestions.filter((question) => question.subject === subject.id);
+    if (!sectionQuestions.length) return null;
+    const sectionCorrect = sectionQuestions.filter((question) => answers[question.id] === question.answer).length;
+    const maxScore = subject.id === "analysis" ? 100 : 50;
+    const score = Math.round((sectionCorrect / sectionQuestions.length) * maxScore);
+    const passMark = subject.id === "analysis" ? (candidateLevel === "master" ? 65 : 60) : subject.id === "english" ? 25 : 30;
+    return { id: subject.id, name: subject.shortName, correct: sectionCorrect, total: sectionQuestions.length, score, maxScore, passMark, passed: score >= passMark };
+  }).filter((section): section is NonNullable<typeof section> => section !== null);
+  const hasOfficialSectionScores = sessionSubject === "all" || resultSections.length === 1;
+  const simulatedPass = resultSections.length > 0 && resultSections.every((section) => section.passed);
   const isLast = currentIndex === sessionQuestions.length - 1;
   const subjectProgress = (subjectId: SubjectId) => {
     const subject = subjects.find((s) => s.id === subjectId);
@@ -263,13 +352,21 @@ export default function Home() {
               <div className="absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-violet-500/20 blur-3xl"/>
               <div className="relative">
                 <div className="flex items-center gap-2 text-sm font-bold text-rose-200"><Trophy size={17}/> YOUR PRACTICE RESULT</div>
-                <h1 className="mt-4 text-3xl font-black sm:text-4xl">{percent >= 80 ? "ยอดเยี่ยมมาก!" : percent >= 60 ? "ทำได้ดีเลย!" : "ทุกข้อคือโอกาสพัฒนา"}</h1>
-                <p className="mt-2 max-w-xl text-sm leading-7 text-slate-300">คุณทำแบบฝึกเสร็จแล้ว ลองทบทวนคำอธิบายด้านล่างเพื่อเก็บจุดที่ยังพลาดให้แม่นขึ้น</p>
+                <h1 className="mt-4 text-3xl font-black sm:text-4xl">{hasOfficialSectionScores ? (simulatedPass ? "ผ่านเกณฑ์จำลองทุกวิชา!" : "ยังไม่ผ่านเกณฑ์ครบทุกวิชา") : (percent >= 80 ? "ยอดเยี่ยมมาก!" : percent >= 60 ? "ทำได้ดีเลย!" : "ทุกข้อคือโอกาสพัฒนา")}</h1>
+                <p className="mt-2 max-w-xl text-sm leading-7 text-slate-300">คำนวณคะแนนแยกตามสัดส่วน 100/50/50 ของภาค ก. เกณฑ์นี้เป็นการจำลองจากเกณฑ์ทางการ ไม่ใช่การรับรองผลสอบจริง</p>
                 <div className="mt-7 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
                   <div className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4"><p className="text-2xl font-black sm:text-3xl">{correctCount}/{sessionQuestions.length}</p><p className="mt-1 text-[11px] text-slate-300 sm:text-xs">ตอบถูก</p></div>
                   <div className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4"><p className="text-2xl font-black text-emerald-300 sm:text-3xl">{percent}%</p><p className="mt-1 text-[11px] text-slate-300 sm:text-xs">คะแนน</p></div>
                   <div className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4"><p className="text-2xl font-black sm:text-3xl">{formatTime(EXAM_SECONDS - secondsLeft)}</p><p className="mt-1 text-[11px] text-slate-300 sm:text-xs">เวลาที่ใช้</p></div>
                 </div>
+                {hasOfficialSectionScores && <div className="mt-6 grid gap-2 sm:grid-cols-3">
+                  {resultSections.map((section) => <div key={section.id} className="rounded-2xl border border-white/10 bg-white/10 p-3 sm:p-4">
+                    <p className="text-xs font-bold text-slate-200">{section.name}</p>
+                    <p className="mt-2 text-2xl font-black">{section.score}<span className="text-sm text-slate-300">/{section.maxScore}</span></p>
+                    <p className={"mt-1 text-xs font-semibold " + (section.passed ? "text-emerald-300" : "text-rose-200")}>{section.passed ? "ผ่านเกณฑ์ขั้นต่ำ" : "ยังไม่ถึงเกณฑ์"} · ต้องได้ {section.passMark}</p>
+                    <p className="mt-1 text-[10px] text-slate-300">{section.correct}/{section.total} ข้อ</p>
+                  </div>)}
+                </div>}
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                   <button onClick={() => startQuiz(sessionSubject)} className="inline-flex items-center justify-center gap-2 rounded-full bg-rose-500 px-6 py-3.5 text-sm font-black text-white transition hover:bg-rose-400"><RotateCcw size={17}/> ฝึกชุดนี้อีกครั้ง</button>
                   <button onClick={() => setShowQuiz(false)} className="rounded-full border border-white/20 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">กลับหน้าหลัก</button>
@@ -437,7 +534,7 @@ export default function Home() {
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-rose-100 bg-white px-4 py-2 text-xs font-black text-rose-600 shadow-sm"><Sparkles size={14}/> พื้นที่ฝึกสอบสำหรับคนมีเป้าหมาย</span>
             <h1 className="mt-6 text-[2.55rem] font-black leading-[1.13] tracking-tight text-slate-950 sm:text-5xl lg:text-[3.8rem]">เตรียมสอบ ก.พ.<br/>ให้เป็นเรื่องที่<br/><span className="bg-gradient-to-r from-rose-500 to-pink-500 bg-clip-text text-transparent">เริ่มได้ทุกวัน</span></h1>
-            <p className="mt-5 max-w-xl text-sm leading-8 text-slate-500 sm:text-base">ฝึกทีละเรื่อง ทำข้อสอบพร้อมจับเวลา ดูเฉลยแบบเข้าใจง่าย และค่อย ๆ เห็นพัฒนาการของตัวเองในทุกครั้งที่ฝึก</p>
+            <p className="mt-5 max-w-xl text-sm leading-8 text-slate-500 sm:text-base">ฝึกครบ 3 วิชาตามหลักสูตรภาค ก. พร้อมจับเวลา เฉลย และประเมินคะแนนแยกรายวิชาตามเกณฑ์ผ่าน</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <button onClick={() => startQuiz("all")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-rose-500 px-7 py-3.5 text-sm font-black text-white shadow-xl shadow-rose-200/80 transition hover:-translate-y-0.5 hover:bg-rose-600">เริ่มชุดฝึกทุกวิชา <ArrowRight size={17}/></button>
               <button onClick={openPracticeSection} className="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-200 bg-white px-7 py-3.5 text-sm font-bold text-slate-700 transition hover:border-rose-200 hover:text-rose-600">เลือกวิชาที่ต้องการ</button>
@@ -456,7 +553,13 @@ export default function Home() {
                 <div className="rounded-2xl bg-[#fff3f6] p-4"><div className="flex items-center gap-2 text-rose-600"><BookOpen size={15}/><span className="text-[11px] font-bold">ชุดฝึกที่ทำแล้ว</span></div><p className="mt-2 text-3xl font-black text-slate-950">{attempts.length}</p><p className="mt-0.5 text-[10px] text-slate-400">ครั้งที่บันทึกไว้</p></div>
                 <div className="rounded-2xl bg-[#f0f7ff] p-4"><div className="flex items-center gap-2 text-sky-700"><Award size={15}/><span className="text-[11px] font-bold">คะแนนเฉลี่ย</span></div><p className="mt-2 text-3xl font-black text-slate-950">{overallTotal ? averagePercent + "%" : "—"}</p><p className="mt-0.5 text-[10px] text-slate-400">{overallTotal ? "จากคำตอบทั้งหมด" : "เริ่มฝึกเพื่อดูคะแนน"}</p></div>
               </div>
-              <div className="mt-6 flex items-center justify-between"><b className="text-sm font-black text-slate-900">เริ่มฝึกตามหมวด</b><span className="text-[11px] font-semibold text-slate-400">4 หมวดวิชา</span></div>
+              <div className="mt-6 flex items-center justify-between"><b className="text-sm font-black text-slate-900">เริ่มฝึกตามวิชาสอบจริง</b><span className="text-[11px] font-semibold text-slate-400">3 วิชา</span></div>
+              <label className="mt-4 block text-xs font-bold text-slate-600" htmlFor="candidate-level">ระดับวุฒิที่ใช้คำนวณเกณฑ์ผ่าน</label>
+              <select id="candidate-level" value={candidateLevel} onChange={(event) => setCandidateLevel(event.target.value as "bachelor" | "master")} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700">
+                <option value="bachelor">ต่ำกว่าปริญญาตรี / ปริญญาตรี</option>
+                <option value="master">ปริญญาโท</option>
+              </select>
+              <p className="mt-1 text-[10px] leading-5 text-slate-400">คิดวิเคราะห์: 60% (ป.ตรี/ต่ำกว่า) หรือ 65% (ป.โท) · อังกฤษ 50% · ข้าราชการที่ดี 60%</p>
               <div className="mt-3 space-y-2">
                 {subjects.map((subject) => { const Icon = subject.icon; return (
                   <button key={subject.id} onClick={() => startQuiz(subject.id)} className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 text-left transition hover:border-rose-200 hover:bg-rose-50/40">
@@ -466,7 +569,7 @@ export default function Home() {
                   </button>
                 ); })}
               </div>
-              <p className="mt-4 text-center text-[10px] text-slate-400">ข้อสอบตัวอย่างสำหรับทดลองใช้ระบบ</p>
+              <p className="mt-4 text-center text-[10px] text-slate-400">คลังโจทย์สร้างใหม่ตามกรอบหลักสูตร ก.พ. ไม่ใช่ข้อสอบจริง</p>
             </section>
           </div>
         </div>
@@ -474,19 +577,19 @@ export default function Home() {
 
       <section className="border-y border-slate-100 bg-white">
         <div className="mx-auto grid max-w-7xl grid-cols-3 divide-x divide-slate-100 px-4 py-5 sm:px-6 lg:px-8">
-          <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">4 หมวด</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">วิชาที่เลือกฝึกได้</p></div>
-          <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">16 ข้อ</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">ในชุดทดลอง</p></div>
-          <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">10 นาที</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">เวลาชุดฝึกรวม</p></div>
+          <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">3 วิชา</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">วิชาตามหลักสูตรภาค ก.</p></div>
+          <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">60 ข้อ</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">ในคลังฝึก PASS</p></div>
+          <div className="px-2 text-center sm:px-5"><p className="text-lg font-black text-slate-900 sm:text-2xl">3 ชั่วโมง</p><p className="mt-1 text-[10px] text-slate-400 sm:text-xs">เวลาฝึกจำลอง (PASS กำหนด)</p></div>
         </div>
       </section>
 
       <section id="practice" className="scroll-mt-24 py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div><p className="text-[10px] font-black tracking-[.2em] text-rose-500">PRACTICE LIBRARY</p><h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">เลือกหมวดที่อยากฝึก</h2><p className="mt-2 text-sm text-slate-500">เริ่มจากวิชาที่อยากพัฒนาก่อนก็ได้ ไม่ต้องทำตามลำดับ</p></div>
-            <span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-500">เหมาะสำหรับฝึกทีละเรื่อง</span>
+            <div><p className="text-[10px] font-black tracking-[.2em] text-rose-500">PRACTICE LIBRARY</p><h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">เลือกวิชาที่อยากฝึก</h2><p className="mt-2 text-sm text-slate-500">คิดวิเคราะห์ · ภาษาอังกฤษ · ความรู้และลักษณะการเป็นข้าราชการที่ดี</p></div>
+            <span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-500">3 วิชาตามหลักสูตรภาค ก.</span>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {subjects.map((subject) => {
               const Icon = subject.icon;
               const count = questions.filter((q) => q.subject === subject.id).length;
@@ -502,7 +605,7 @@ export default function Home() {
             })}
           </div>
           <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-3xl bg-slate-950 p-6 text-white sm:flex-row sm:items-center sm:p-7">
-            <div><span className="inline-flex items-center gap-2 text-xs font-bold text-rose-200"><Sparkles size={14}/> READY FOR A CHALLENGE?</span><p className="mt-2 text-lg font-black">อยากลองชุดฝึกรวมทุกวิชาไหม?</p><p className="mt-1 text-xs leading-6 text-slate-300">ฝึก 16 ข้อ ภายใน 10 นาที พร้อมดูเฉลยทุกข้อหลังส่งคำตอบ</p></div>
+            <div><span className="inline-flex items-center gap-2 text-xs font-bold text-rose-200"><Sparkles size={14}/> READY FOR A CHALLENGE?</span><p className="mt-2 text-lg font-black">ลองชุดฝึกจำลองภาค ก. ครบทุกวิชา</p><p className="mt-1 text-xs leading-6 text-slate-300">ฝึก 60 ข้อใน 3 ชั่วโมง พร้อมเฉลยและประเมินเกณฑ์รายวิชา พร้อมดูเฉลยทุกข้อหลังส่งคำตอบ</p></div>
             <button onClick={() => startQuiz("all")} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-rose-500 px-6 py-3.5 text-sm font-black text-white transition hover:bg-rose-400">เริ่มชุดฝึกรวม <ArrowRight size={16}/></button>
           </div>
         </div>
@@ -547,7 +650,7 @@ export default function Home() {
 
       <footer className="border-t border-slate-200 bg-white py-8">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-center sm:flex-row sm:text-left sm:px-6 lg:px-8"><div className="font-black">PASS <span className="text-rose-500">ก.พ.</span></div><p className="text-[11px] text-slate-400">แพลตฟอร์มอิสระ ไม่ใช่เว็บไซต์ทางการของสำนักงาน ก.พ.</p><p className="text-[11px] text-slate-400">© 2026 PASS ก.พ.</p></div>
-        <p className="mx-auto mt-3 max-w-7xl px-4 text-center text-[10px] leading-5 text-slate-400 sm:px-6 lg:px-8">แบบฝึกหัดในรุ่นทดลองเป็นตัวอย่างที่จัดทำขึ้นเพื่อสาธิตการใช้งาน ไม่ใช่ข้อสอบจริงหรือแนวข้อสอบที่รับรองโดยสำนักงาน ก.พ.</p>
+        <p className="mx-auto mt-3 max-w-7xl px-4 text-center text-[10px] leading-5 text-slate-400 sm:px-6 lg:px-8">ข้อสอบฝึกทั้งหมดจัดทำขึ้นใหม่โดย PASS ก.พ. อิงกรอบหลักสูตรสาธารณะของสำนักงาน ก.พ. ไม่ใช่ข้อสอบจริงหรือข้อสอบที่สำนักงาน ก.พ. รับรอง และจำนวนข้อ/เวลาฝึกเป็นรูปแบบจำลองของ PASS</p>
       </footer>
     </main>
   );
