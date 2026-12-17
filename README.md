@@ -32,3 +32,14 @@ npm run dev
 ตอนนี้ยังไม่มีระบบสมาชิก ฐานข้อมูล การชำระเงิน หรือ AI API ที่เชื่อมต่อจริง ห้ามนำข้อมูลลับหรือ API keys มาใส่ใน source code
 
 ข้อสอบและคำอธิบายต้องเป็นเนื้อหาที่จัดทำขึ้นเองหรือได้รับอนุญาตให้ใช้งาน
+
+## เปิดใช้งาน AI Code Review
+
+Workflow `.github/workflows/chatgpt-review.yml` จะทำงานเมื่อเปิดหรืออัปเดต Pull Request
+
+ก่อนใช้งาน ให้เพิ่ม Secret ใน GitHub:
+1. ไปที่ **Settings → Secrets and variables → Actions**
+2. เลือก **New repository secret**
+3. ตั้งชื่อ `OPENAI_API_KEY` และใส่ API key จากบัญชี OpenAI ที่มีสิทธิ์ใช้งาน API
+
+ห้ามใส่ API key ลงในไฟล์โค้ดหรือ commit ลง Repository โดยตรง การเรียกใช้งาน CodeReviewer อาจมีค่าใช้จ่าย API ตามการใช้งานจริง
