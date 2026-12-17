@@ -1,9 +1,10 @@
 "use client";
 
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, Award, BookOpen, Brain, Calculator, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Clock3, GraduationCap, History, Languages,
-  Menu, Pause, Play, RotateCcw, ShieldCheck, Sparkles, Target, Timer, Trophy, X
+  Menu, Moon, Pause, Play, RotateCcw, ShieldCheck, Sparkles, Sun, Target, Timer, Trophy, X
 } from "lucide-react";
 
 type SubjectId = "thai" | "math" | "english" | "law";
@@ -87,8 +88,16 @@ export default function Home() {
   const [isPaused, setIsPaused] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [confirmExit, setConfirmExit] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+
+  useEffect(() => {
+    const storedTheme = window.localStorage.getItem("pass-kph-theme");
+    const initialTheme = storedTheme === "dark" || (storedTheme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    setTheme(initialTheme);
+    document.documentElement.dataset.theme = initialTheme;
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -188,6 +197,31 @@ export default function Home() {
     setAttempts([]);
   }
 
+  function toggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    try {
+      window.localStorage.setItem("pass-kph-theme", nextTheme);
+    } catch {
+      // The current session still keeps the selected theme.
+    }
+  }
+
+  const themeToggle = (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={theme === "dark" ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
+      aria-pressed={theme === "dark"}
+      title={theme === "dark" ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
+      className="inline-flex min-h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm transition hover:border-rose-200 hover:text-rose-600"
+    >
+      {theme === "dark" ? <Sun size={16}/> : <Moon size={16}/>}
+      <span className="hidden sm:inline">{theme === "dark" ? "โหมดสว่าง" : "โหมดมืด"}</span>
+    </button>
+  );
+
   const openPracticeSection = () => {
     setShowMobileMenu(false);
     document.getElementById("practice")?.scrollIntoView({ behavior: "smooth" });
@@ -213,7 +247,7 @@ export default function Home() {
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-rose-500 text-white"><GraduationCap size={19}/></span>
                 PASS <span className="text-rose-500">ก.พ.</span>
               </button>
-              <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-500">สรุปผลการฝึก</span>
+              <div className="flex items-center gap-2">{themeToggle}<span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-500">สรุปผลการฝึก</span></div>
             </div>
 
             <section className="relative mt-6 overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-8 text-white shadow-[0_24px_70px_rgba(15,23,42,0.16)] sm:px-10 sm:py-10">
@@ -277,7 +311,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl">
           <header className="flex items-center justify-between gap-3">
             <button onClick={exitQuiz} className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition hover:text-rose-600 sm:px-4"><ChevronLeft size={17}/> ออกจากชุดฝึก</button>
-            <div className="flex items-center gap-2 text-sm font-black text-slate-900"><span className="grid h-8 w-8 place-items-center rounded-xl bg-rose-500 text-white"><GraduationCap size={17}/></span> PASS <span className="text-rose-500">ก.พ.</span></div>
+            <div className="flex items-center gap-2">{themeToggle}<span className="hidden items-center gap-2 text-sm font-black text-slate-900 sm:inline-flex"><span className="grid h-8 w-8 place-items-center rounded-xl bg-rose-500 text-white"><GraduationCap size={17}/></span> PASS <span className="text-rose-500">ก.พ.</span></span></div>
           </header>
 
           <div className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -382,7 +416,7 @@ export default function Home() {
             <a className="transition hover:text-rose-500" href="#progress">คะแนนของฉัน</a>
             <a className="transition hover:text-rose-500" href="#how">วิธีใช้งาน</a>
           </nav>
-          <button onClick={openPracticeSection} className="hidden items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-black text-white transition hover:bg-rose-500 md:inline-flex">เริ่มฝึกเลย <ArrowRight size={16}/></button>
+          <div className="flex items-center gap-2">{themeToggle}<button onClick={openPracticeSection} className="hidden items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-black text-white transition hover:bg-rose-500 md:inline-flex">เริ่มฝึกเลย <ArrowRight size={16}/></button></div>
           <button onClick={() => setShowMobileMenu(!showMobileMenu)} className="rounded-xl p-2 text-slate-600 hover:bg-rose-50 md:hidden" aria-label="เปิดเมนู">{showMobileMenu ? <X/> : <Menu/>}</button>
         </div>
         {showMobileMenu && <nav className="grid gap-1 border-t border-slate-100 bg-white px-4 py-3 text-sm font-bold text-slate-600 md:hidden"><a className="rounded-xl px-3 py-3 hover:bg-rose-50" href="#practice" onClick={() => setShowMobileMenu(false)}>คลังข้อสอบ</a><a className="rounded-xl px-3 py-3 hover:bg-rose-50" href="#progress" onClick={() => setShowMobileMenu(false)}>คะแนนของฉัน</a><a className="rounded-xl px-3 py-3 hover:bg-rose-50" href="#how" onClick={() => setShowMobileMenu(false)}>วิธีใช้งาน</a></nav>}
