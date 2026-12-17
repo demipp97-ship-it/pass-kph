@@ -93,10 +93,18 @@ export default function Home() {
   const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   useEffect(() => {
-    const storedTheme = window.localStorage.getItem("pass-kph-theme");
-    const initialTheme = storedTheme === "dark" || (storedTheme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
-    setTheme(initialTheme);
-    document.documentElement.dataset.theme = initialTheme;
+    const frame = window.requestAnimationFrame(() => {
+      let storedTheme: string | null = null;
+      try {
+        storedTheme = window.localStorage.getItem("pass-kph-theme");
+      } catch {
+        // Fall back to the operating system preference when storage is unavailable.
+      }
+      const initialTheme = storedTheme === "dark" || (storedTheme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      setTheme(initialTheme);
+      document.documentElement.dataset.theme = initialTheme;
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
