@@ -36,7 +36,7 @@ export const englishExtra: BankQuestion[] = [
   q("en-41","Grammar","There are _____ errors in this version than in the previous one.",["less","fewer","much","little"],1,"Fewer is used with countable plural nouns such as errors."),
   q("en-42","Grammar","She has worked for the agency _____ 2021.",["for","since","during","from"],1,"Since is used with a starting point in time."),
   q("en-43","Grammar","The report is _____ than the draft.",["more clear","clearest","clearer","most clear"],2,"The comparative form of the one-syllable adjective clear is clearer."),
-  q("en-44","Grammar","Each employee must bring _____ identification card.",["their","his or her","them","theirs"],1,"In formal test grammar, each is singular and takes a singular possessive form."),
+  q("en-44","Grammar","Each of the employees _____ to submit a photograph with the application.",["need","needs","are needing","have"],1,"Each is grammatically singular, so it takes the singular verb needs."),
   q("en-45","Grammar","The officer asked me where I _____ the application.",["submit","submitted","will submit","am submit"],1,"Reported speech commonly backshifts the present to past when the reporting verb is in the past."),
   q("en-46","Grammar","The information _____ confidential and should not be disclosed.",["are","is","were","be"],1,"Information is an uncountable singular noun and takes is."),
   q("en-47","Grammar","The committee _____ its final decision next Monday.",["announce","announced","will announce","announcing"],2,"Next Monday indicates a future action; will announce is suitable."),
