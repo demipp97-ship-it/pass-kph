@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ArrowRight, Award, BookOpen, Brain, Calculator, Check, CheckCircle2,
+  ArrowRight, Award, BookOpen, Brain, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Clock3, GraduationCap, History, Languages,
   Menu, Moon, Pause, Play, RotateCcw, ShieldCheck, Sparkles, Sun, Target, Timer, Trophy, X
 } from "lucide-react";
@@ -92,7 +92,7 @@ const questions: Question[] = [
   { id: "an-a06", subject: "analysis", topic: "ความสัมพันธ์ของลำดับ", prompt: "จงหาจำนวนถัดไป: 2, 5, 11, 23, 47, ...", choices: ["93", "94", "95", "96"], answer: 2, explanation: "แต่ละจำนวนคูณ 2 แล้วบวก 1: 2→5→11→23→47 ดังนั้น 47×2+1 = 95" },
   { id: "an-a07", subject: "analysis", topic: "การจัดกลุ่ม", prompt: "ข้อใดแตกต่างจากพวกมากที่สุด", choices: ["มกราคม", "มีนาคม", "พฤษภาคม", "มิถุนายน"], answer: 3, explanation: "สามเดือนแรกมี 31 วัน ส่วนเดือนมิถุนายนมี 30 วัน" },
   { id: "an-a08", subject: "analysis", topic: "การเปรียบเทียบเงื่อนไข", prompt: "กำหนดให้ P มากกว่า Q, Q มากกว่า R และ S น้อยกว่า R ข้อใดเรียงจากมากไปน้อยถูกต้อง", choices: ["P > Q > R > S", "Q > P > S > R", "P > R > Q > S", "S > R > Q > P"], answer: 0, explanation: "จากเงื่อนไข P>Q>R และ R>S จึงได้ P>Q>R>S" },
-  { id: "an-a09", subject: "analysis", topic: "การหาข้อสรุป", prompt: "ถ้าวันนี้เป็นวันพุธ อีก 45 วันจะตรงกับวันใด", choices: ["วันพฤหัสบดี", "วันศุกร์", "วันเสาร์", "วันอาทิตย์"], answer: 1, explanation: "45 หาร 7 เหลือเศษ 3 นับจากวันพุธไป 3 วัน คือวันเสาร์? ตรวจนับ: พฤหัส 1 ศุกร์ 2 เสาร์ 3 ดังนั้นคำตอบคือวันเสาร์" },
+  { id: "an-a09", subject: "analysis", topic: "การหาข้อสรุป", prompt: "ถ้าวันนี้เป็นวันพุธ อีก 45 วันจะตรงกับวันใด", choices: ["วันพฤหัสบดี", "วันศุกร์", "วันเสาร์", "วันอาทิตย์"], answer: 2, explanation: "45 หาร 7 เหลือเศษ 3 นับจากวันพุธไป 3 วัน คือวันเสาร์" },
   { id: "an-a10", subject: "analysis", topic: "ความสัมพันธ์เชิงเหตุผล", prompt: "กำหนดว่า “ถ้าระบบขัดข้อง เจ้าหน้าที่จะเปิดช่องทางสำรอง” ขณะนี้เจ้าหน้าที่เปิดช่องทางสำรอง ข้อใดสรุปได้ถูกต้องที่สุด", choices: ["ระบบขัดข้องแน่นอน", "ระบบไม่ขัดข้องแน่นอน", "ยังสรุปไม่ได้ว่าระบบขัดข้องหรือไม่ เพราะอาจเปิดช่องทางสำรองด้วยเหตุอื่น", "เจ้าหน้าที่ละเลยระบบหลัก"], answer: 2, explanation: "เงื่อนไขให้ผลเมื่อระบบขัดข้อง แต่การพบผลไม่ได้ยืนยันว่ามีสาเหตุเดียว จึงย้อนสรุปไม่ได้" },
 
   // การคิดวิเคราะห์เชิงปริมาณ
